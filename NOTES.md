@@ -71,6 +71,7 @@ backend/
 blog/                      the blog post: React + motion; src/stage.jsx plays scripted notebook scenes (src/scenes.jsx; in scene 3 the reader picks the mechanism), no backend or model
 frontend/
   app/index.html           the app page
+  demo/index.html          the offline demo: Alice's and Bob's views in one page, a guide (README, Offline demo)
   public/app/data/         titanic.csv, served at /app/data/
   Dockerfile, Caddyfile    the web container: built frontend + /api proxy
 docker-compose.yml, .env.example   web + sync, for the server
@@ -94,6 +95,7 @@ frontend/src/
     promptDom.js           node chips (DOM) and flash / jump
     python.js, pyWorker.js Pyodide in a Web Worker
     ui.js                  toast and modal services (usable outside React)
+    demo.js                the offline demo's scripted model: an answer for every template, from rules
   components/              one component per paper element
     Editor, PromptBlock, PromptInput, HeadingBlock     block editor (Fig. 3a); PromptInput and HeadingBlock = TipTap + Y.js
     CodeEditor                                          a block's code: CodeMirror + Y.js
@@ -111,13 +113,13 @@ The library owns the state, and React re-renders on every change. Two places del
 | Step | Who | Action | Paper figure |
 |---|---|---|---|
 | 0 | Alice | Show the wiki. Fold sections and click a row to jump to it. Run the seeded "load data" block. | Fig. 3 a–c |
-| 1 | Alice | Hover the heading *1. Missing values*, click **+ prompt**, type `drop columns with missing values in df` and press Enter (or click **Generate code**). Click **Run**. | |
+| 1 | Alice | Hover the heading *1. Missing values*, click **+ block**, type `drop columns with missing values in df` and press Enter (or click **Generate code**). Click **Run**. | |
 | 2 | Alice | Under *2. Encode*, write `encode categorical features in df and store the result as df_encoded`, then Enter and Run. Naming a new variable matters for step 3. | |
 | 3 | Bob | Under *3. Feature transformation*, write `calculate the skewness of all features in df`. Double-click `df`, click **Make node**, then hover Alice's encode prompt in the wiki and click **refer** (the note is optional). The prompt is rewritten around `df_encoded` and the code is rebuilt. | Fig. 4 |
 | 4 | Bob | Under *4. Correlation*, write `plot the correlation matrix of df as a heatmap`. Make a node from `df`, then click **request** on Alice's *missing values* prompt and type "fill missing values instead of dropping the columns". | Fig. 5 a–b |
 | 5 | Alice | Notice the red dot in Messages. Change the prompt to `fill missing values in df without dropping any rows or columns` and press Enter. The LLM checks the request and Bob's block regenerates (toast + "fulfilled"). The request stays tracked: Alice's next change regenerates Bob's block again. A vaguer prompt often produces a trailing `dropna()`, and then the check (correctly) says *not fulfilled*. | Fig. 5 c |
 | 6 | Alice → Bob | Alice adds `remove outliers of df` under *5*. Bob makes a node from `skewness` in his prompt and clicks **share** on it. Alice gets a pop-up with Bob's note; accepting regenerates her code so it only filters features with high skew. | Fig. 6 |
-| 7 | Alice | Make a node from `df` in the missing-values prompt. Click the `df` chip in the encode row of the wiki (target), then **link**. Append ` and store the result as df_filled` to the missing-values prompt and press Enter: the encode block switches to `df_filled` in both prompt and code. To rename later, make `df_filled` a node and **double-click the chip**. To stop the sync, click the purple link dot on the node, or **Unlink** in Messages. | Fig. 7 |
+| 7 | Alice | Make a node from `df` in the missing-values prompt. Double-click `df` in the encode row of the wiki to select it (the target), then **link** on that row. Append ` and store the result as df_filled` to the missing-values prompt and press Enter: the encode block switches to `df_filled` in both prompt and code. To rename later, make `df_filled` a node and **double-click the chip**. To stop the sync, click the purple link dot on the node, or **Unlink** in Messages. | Fig. 7 |
 | 8 | either | Click the lightbulb (Explain) on a block for the explanation view (hover a step to trace prompt phrases to code lines). Click the clock (History): pick a version to see the diff, then restore it. Click the speech bubble to leave a comment for the other person. | Fig. 3 d–e |
 | 9 | Bob | Hover the heading *3. Feature transformation*, click **source**, then **link** on Alice's heading *2. Encode*: any code change in section 2 is now checked against every block in section 3 (§8, "links between headings"). | |
 | 10 | Alice | Click **+ Block**, type code with a comment into its code area (`# survival rate by class` …), click **Prompt from code**: the prompt is written from the comments (§6.3). | |
@@ -156,6 +158,10 @@ The library owns the state, and React re-renders on every change. Two places del
 | Fig. 14 link input = current code of both segments | Adds the linked phrases, A's `previous_code`, the user's note, and the sentence "the user linked them because they denote the same value" (taken from §6.2.5) | Without these, the check never propagated a rename (see findings). |
 | Fig. 14's few-shot example | Rewritten to be consistent: A's old and new code, and only B updated | In the paper the example's input shows A *before* the change, its reasoning says A was changed, and `updated_code` repeats A. |
 | Node text edited in place (Fig. 7c) | Nodes are atomic chips; **double-click a chip to rename it**, which also regenerates the block | Renaming an atomic chip needed a separate interaction. |
+| Explanation view drawn over the block, a curved line joining a prompt phrase to its code (Fig. 3d) | A panel under the block with its own copy of the prompt and code; phrase and code lines share a colour, and hovering one dims the rest. A numbered list of steps below | Matching colours carry the same link without drawing lines over a block whose layout changes. The step list is the "high-level overview of all the steps" from §6.2.1. |
+| Side-by-side diff with line numbers (Fig. 3e) | One inline diff of the selected version against the current one: word by word for the prompt, line by line for the code, red removed and green added | Same information (§6.1: "differences between current and previous versions of both prompts and code"), in less width. |
+| Wiki rows marked with a link or share icon (Fig. 3b) | Coloured action dots on rows and node chips, mechanism pills on hover | Same dots as on the blocks (decision 10 below). |
+| The history shows the "generated result for each iteration" (P2, §8.2.3) | Not built: a version keeps the prompt and code, not the run output | A plot is a base64 PNG, and a block, history included, is sent as one message capped at `MAX_MSG_BYTES` (2 MB), so 40 versions with plots would not fit. Re-running a restored version shows its result. |
 
 ## Underspecified details (decisions I had to make)
 
@@ -172,6 +178,7 @@ The library owns the state, and React re-renders on every change. Two places del
 11. **Version granularity for history.** I store a version on every code change, and when you leave a prompt whose text changed without regenerating; not on every keystroke.
 12. **When does a request end?** The paper says the requester's block updates "whenever" the collaborator's work changes (§5, Fig. 5c), but also that requests get "resolved". A fulfilled request keeps tracking the block that fulfilled it. It reopens if a later change breaks it, and stops only when the requester clicks **Stop tracking**.
 13. **What counts as "modifications made" while offline (§5)?** Any new version of a prompt block that the user did not make in their own window, or that a mechanism made automatically. It stays highlighted until the user clicks the block.
+14. **The R → A → E chain in the history view (Fig. 3e)** is never explained: three user initials joined by arrows above the diff, apparently the path an update took through linked prompts. Not built. The history row already says who made each version and which action (refer, request, share, link) caused it.
 
 ## What resisted reimplementation / what the paper made look easy
 

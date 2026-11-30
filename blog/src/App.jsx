@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Demo, MechTag as M } from './stage.jsx';
 import * as S from './scenes.jsx';
 
-const APP = 'https://coprompt-revibe.wangleishen.com/app/';
+// GitHub Pages has no backend: there, the app is the offline demo next to the blog
+const APP = location.hostname.endsWith('.github.io') ? 'demo/' : 'https://coprompt-revibe.wangleishen.com/app/';
 const REPO = 'https://github.com/Belown/coprompt-revibe';
 
 const TOC = [
@@ -107,7 +108,7 @@ export default function App() {
         <p>Requests and links protect only the dependencies someone declared. This is the end-user software engineering problem again: people who program to get their own task done rarely invest in the testing that would catch a break like this (Ko et al., 2011). CoPrompt asks them to declare each dependency by hand, and whatever they don’t click is unprotected.</p>
 
         <H id="next">Where this could go</H>
-        <p>Rebuilding CoPrompt showed me where the model is asked to do too much. The paper’s link check sees only each side’s current code: when Alice moved her result into a new variable, it answered “no update needed” in three of three runs, and once also shown her previous code, it propagated the change in five of five. A checker has to know what changed. And every check is a model call that one person’s edit triggers and another person’s code absorbs. The paper leaves thirteen such choices open by my count, from whether refer stays live to when a request ends.</p>
+        <p>Rebuilding CoPrompt showed me where the model is asked to do too much. The paper’s link check sees only each side’s current code: when Alice moved her result into a new variable, it answered “no update needed” in three of three runs, and once also shown her previous code, it propagated the change in five of five. A checker has to know what changed. And every check is a model call that one person’s edit triggers and another person’s code absorbs. The paper leaves fourteen such choices open by my count, from whether refer stays live to when a request ends.</p>
         <p>So I would split the work. Which variables each block reads and writes is deterministic, and a notebook can track it itself, as lineage tools for notebooks already do (Macke et al., 2021). That alone would have caught scene 8 without anyone drawing a link. The model then does what only it can: rewrite a prompt to fit a changed upstream step. Breaking a model’s work into visible, editable steps makes it more controllable (Wu et al., 2022), and checks deserve the same: when a judge decides, its reasoning belongs in front of the person whose code it is about to change, with a one-click undo.</p>
         <p>CoPrompt’s lasting contribution is its vocabulary. Refer, request, share and link are things teammates already say to each other. The open question is how much of the follow-through we hand to a model that might answer differently next time.</p>
 

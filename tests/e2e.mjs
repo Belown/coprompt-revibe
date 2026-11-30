@@ -5,8 +5,12 @@ import { spawn } from 'node:child_process';
 const EDGE = process.env.E2E_BROWSER || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const BASE = process.env.E2E_BASE || 'http://localhost:8000/app/';
 const ROOM = '&room=e2e' + Date.now(); // a fresh notebook per run (also on the sync backend, when one is running)
-const proc = spawn(EDGE, ['--headless=new', '--disable-gpu', '--remote-debugging-port=9333',
-  `--user-data-dir=${process.env.TEMP || '/tmp'}/cp_e2e_${Date.now()}`, 'about:blank'], { stdio: 'ignore' });
+// no native occlusion detection: on an idle machine it stops all rendering (see tests/demo-e2e.mjs)
+// a throwaway browser profile (~0.5 GB with Pyodide cached), deleted when the run ends
+const PROFILE = `${process.env.TEMP || '/tmp'}/cp_e2e_${Date.now()}`;
+const cleanup = async () => { proc.kill(); for (let i = 0; i < 20; i++) { try { (await import('node:fs')).rmSync(PROFILE, { recursive: true, force: true }); return; } catch { await new Promise(r => setTimeout(r, 500)); } } };
+const proc = spawn(EDGE, ['--headless=new', '--disable-gpu', '--disable-features=CalculateNativeWinOcclusion', '--disable-backgrounding-occluded-windows', '--remote-debugging-port=9333',
+  `--user-data-dir=${PROFILE}`, 'about:blank'], { stdio: 'ignore' });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let ok = true, nPass = 0, nAll = 0;
 const check = (c, m) => { nAll++; if (c) nPass++; console.log(c ? 'PASS' : 'FAIL', m); if (!c) ok = false; };
@@ -169,6 +173,7 @@ try {
   await B.ev(`setSource(hid('3. Feature'))`);
   check(await B.ev(`until(() => { const p = [...document.querySelectorAll('#wiki .wh .pill')].map(x => x.textContent); return p.includes('link') && !p.includes('refer'); })`), 'section source offers share/link on headings (gap 4)');
   const hl = B.ev(`mech('link', hid('2. Encode'), document.body)`); await B.ev(`until(() => clickOK('same data'))`); await hl;
+  await A.ev(`until(() => acts('link').some(a => a.tgt.b === hid('2. Encode')))`); // through a real server the link takes a moment to reach Alice
   const l0 = await B.ev(`nHist('${bId}', 'link')`);
   await A.ev(`commitCode('${encId}', "df_encoded = pd.get_dummies(df, drop_first=True)\\nprint(df_encoded.shape)", 'edit code')`);
   check(await B.ev(`until(() => nHist('${bId}', 'link') > ${l0})`), 'a change in section 2 reaches section 3 through the heading link');
@@ -296,7 +301,7 @@ try {
 
   // 9. explain + history views render; wiki shows dots, message panel populated
   check(await A.ev(`(async()=>{ const id = '${encId}'; el(id).querySelector('[aria-label=Explain]').click(); return until(() => el(id).querySelector('.xcode mark, .xcode div[data-i]')); })()`), 'explain view renders');
-  check(await A.ev(`(async()=>{ const id = byText('drop columns').id; el(id).querySelector('[aria-label=History]').click(); await until(() => el(id).querySelector('.hrow')); el(id).querySelector('.hrow').click(); return until(() => el(id).querySelector('.dcode')); })()`), 'history diff renders');
+  check(await A.ev(`(async()=>{ const id = byText('drop columns').id; el(id).querySelector('[aria-label=History]').click(); await until(() => el(id).querySelector('.hv-v')); el(id).querySelector('.hv-v').click(); return until(() => el(id).querySelector('.hv-grid .hv-c')); })()`), 'history diff renders');
   check(await A.ev(`document.querySelectorAll('#wiki .dots i').length > 0 && document.querySelectorAll('#msgs .msg').length >= 6`), 'wiki dots + message panel populated');
 
   check(await A.ev(`(async()=>{ document.querySelector('#wikiCard .help').click(); await until(() => document.querySelector('#modal .mhelp'));
@@ -358,4 +363,4 @@ try {
   console.log('LLM calls (stubbed) in Alice:', await A.ev('__calls'));
   await A.kill(); await B.kill();
 } catch (e) { ok = false; console.log('ERROR', e.message); }
-proc.kill(); console.log(`${nPass}/${nAll} passed`); console.log(ok ? 'ALL PASS' : 'SOME FAILED'); process.exit(ok ? 0 : 1);
+console.log(`${nPass}/${nAll} passed`); console.log(ok ? 'ALL PASS' : 'SOME FAILED'); await cleanup(); process.exit(ok ? 0 : 1);
