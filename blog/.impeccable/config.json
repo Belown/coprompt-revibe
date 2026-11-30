@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "src/styles.css"
+        ],
+        "createdAt": "2026-11-29T21:49:40.065Z",
+        "reason": "Claude: .hsel's inset right bar is Alice's text caret at the end of her selection in the title, not a card accent"
+      }
+    ]
+  }
+}

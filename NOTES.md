@@ -8,7 +8,8 @@ Two parts: `frontend/` (React + Vite, static) and `backend/` (Node + `ws`, the s
 
 ```
 cd backend  && npm install && npm start     # sync server on :8787, rooms saved in backend/data/
-cd frontend && npm install && npm run dev   # blog at http://localhost:8000/, app at http://localhost:8000/app/
+cd frontend && npm install && npm run dev   # app at http://localhost:8000/app/
+cd blog     && npm install && npm run dev   # blog at http://localhost:8001/ (no backend needed)
 ```
 
 1. Open `http://localhost:8000/app/`, enter a name and a session (room) name, and start. **Invite** copies a link to the session; whoever opens it picks a name and joins the same notebook, from any browser or device. **New session** opens a fresh notebook in a new tab. Rooms are independent. Any number of people can join a room; each takes the tasks they want by clicking the avatar on a heading (dashed **?** = free), which makes them the one who answers requests and shares on it.
@@ -29,12 +30,12 @@ The page needs an internet connection, for the CDN and the API.
 Everything runs on one server, under one domain, from `docker-compose.yml`:
 
 ```
-coprompt-revibe.wangleishen.com/        blog          frontend/index.html
+coprompt-revibe.wangleishen.com/        blog          blog/ (React, its own Vite project)
 coprompt-revibe.wangleishen.com/app/    the app       frontend/app/index.html
 coprompt-revibe.wangleishen.com/api/    sync backend  WebSocket at /api/?room=…, health at /api/health
 ```
 
-- **Containers.** `web` (`frontend/Dockerfile`) builds the frontend and serves `dist/` with Caddy, which also proxies `/api/*` to `sync` (`backend/Dockerfile`), with the prefix stripped. Only `web` is published, on `127.0.0.1:${HTTP_PORT}`, in plain HTTP. Cloudflare Tunnel or the host's reverse proxy terminates TLS and forwards to it (WebSocket upgrades included).
+- **Containers.** `web` (`frontend/Dockerfile`, built from the repo root) builds the frontend and the blog and serves both with Caddy, which also proxies `/api/*` to `sync` (`backend/Dockerfile`), with the prefix stripped. Only `web` is published, on `127.0.0.1:${HTTP_PORT}`, in plain HTTP. Cloudflare Tunnel or the host's reverse proxy terminates TLS and forwards to it (WebSocket upgrades included).
 - **Deploy:** clone over https (`git clone https://github.com/Belown/coprompt-revibe.git`; the deploy service has no SSH key), `cp .env.example .env`, edit it (every variable is explained there), then `docker compose up -d`. Images are built on the first start. Without `.env` it still starts: port 8080, rooms in the Docker volume `rooms`, no server LLM key.
 - **Auto-deploy on push.** After every push to `main`, `.github/workflows/deploy.yml` calls `https://coprompt-revibe.wangleishen.com/_deploy` (set the Actions variable `DEPLOY_URL` for another domain). Caddy passes it to the `deploy` service (`scripts/deploy-hook.mjs`, the same file as in the wangleishen.com repo), which pulls `main` into the server's checkout and rebuilds `web` and `sync`. The call needs no secret: it can only make the server look at GitHub, and only GitHub's `main` is ever deployed. It acts only when called, so on a laptop it stays idle. Follow it with `docker compose logs -f deploy`; Run workflow in the Actions tab deploys again. It never recreates itself: after a change to the `deploy` service, run `docker compose up -d` by hand. If the server's checkout has changes of its own, the pull stops and the log says so. It drives Docker through the socket, which is root on the host.
 - **Update by hand:** `git pull && docker compose up -d --build`.
@@ -67,8 +68,8 @@ backend/
   llm.js                   LLM proxy (/llm): the server's key for people without one, with limits
   smoke-test.mjs           npm test: protocol checks against a real server
   Dockerfile
+blog/                      the blog post: React + motion; src/stage.jsx plays scripted notebook scenes (src/scenes.jsx; in scene 3 the reader picks the mechanism), no backend or model
 frontend/
-  index.html               the blog (placeholder)
   app/index.html           the app page
   public/app/data/         titanic.csv, served at /app/data/
   Dockerfile, Caddyfile    the web container: built frontend + /api proxy
