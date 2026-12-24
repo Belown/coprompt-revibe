@@ -413,7 +413,7 @@ export const judge = {
     p.cap('Look at the last line. Cabin is empty for 687 of 891 passengers, so it keeps 204 rows. No column is dropped.');
     setB(p, 'a1', { why: 'Every column survives. Most passengers don’t.' });
     await p.wait(3200);
-    p.cap('Is the request fulfilled? CoPrompt asks the model. These are five recorded runs on this exact input.');
+    p.cap('Is the request fulfilled? CoPrompt asks the model. These are five recorded runs, on code that ends in the same dropna().');
     state(p, 'r', 'checking…');
     p.set(d => { d.checks = { title: 'Request check · 5 runs', label: 'Fig. 15 template', runs: RUNS.map(() => null),
       foot: 'Same input every time. Recorded with deepseek-flash while building the reimplementation; run order not recorded.' }; });

@@ -34,7 +34,7 @@ p{text-wrap:pretty}
 .toc li a.on::before{color:var(--accent)}
 .toc-foot{margin-top:auto;color:var(--mut);font-size:13px;line-height:1.5}
 article{padding:88px 0 160px;min-width:0}
-article>p,article>h2,.hero,.verbs,.refs,.try{max-width:var(--text)}
+article>p,article>h2,.hero,.verbs,.refs,.bio,.try{max-width:var(--text)}
 @media (max-width:1180px){.page{grid-template-columns:minmax(0,1fr);padding:0 22px}.toc{display:none}article{padding-top:56px}}
 
 .kicker{margin:0;font:600 12.5px/1.4 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
@@ -320,4 +320,5 @@ article p .mtag{font:600 .86em var(--sans);vertical-align:.04em}
 .try a:hover{filter:brightness(.92)}
 .refs h2{font-size:24px}
 .refs p{font-size:15px;line-height:1.5;padding-left:2em;text-indent:-2em;margin:10px 0;overflow-wrap:anywhere}
+.bio{margin-top:56px;padding-top:18px;border-top:1px solid var(--line);font:15px/1.5 var(--sans);color:var(--mut)}
 @media (max-width:700px){body{font-size:18.5px}.dek{font-size:20px}h2{font-size:27px}.cap{font-size:15px}}

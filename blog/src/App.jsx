@@ -65,7 +65,7 @@ export default function App() {
         </header>
 
         <p>Language models let people program in sentences: describe a step, a model writes the code, run it. That works well alone. But teams build programs together, often in shared <em>notebooks</em>, documents where several people’s code, results and notes sit side by side (Wang et al., 2019). What happens when one program is assembled from several people’s prompts? My answer is that it turns into an old problem: <em>end-user software engineering</em>, keeping programs correct when their authors are not trying to be software engineers (Ko et al., 2011). I make the case with CoPrompt (Feng et al., 2024), a research system for collaborative prompting, which I rebuilt from its paper. You can use my version <a href={MOCK}>without an API key</a>, where scripted answers replace the model, or <a href={APP}>with one</a>, where a real model answers.</p>
-        <p>Meet Alice and Bob. They share a notebook on the Titanic passenger list, one row per passenger. Alice cleans the data; Bob plots it. In the code, <code>df</code> is the table every step reads. Press play on a scene to watch it; click to pause, or drag its timeline.</p>
+        <p>Meet Alice and Bob. They share a notebook on the Titanic passenger list, one row per passenger. Alice cleans the data; Bob plots it. In the code, <code>df</code> is the table every step reads. Press play on a scene to watch it.</p>
 
         <H id="break">A heatmap breaks overnight</H>
         <p>Bob’s last step is a correlation heatmap: one coloured cell for each pair of columns, showing how strongly they move together.</p>
@@ -73,14 +73,14 @@ export default function App() {
         <p>Teams that write code by hand have version control, reviews and tests for exactly this. In shared notebooks they mostly don’t: real-time co-editing gave data scientists a shared context, but without deliberate coordination partners also interfered with each other’s work (Wang et al., 2019). Prompts make it worse. The code under Bob’s prompt changed while he slept, and his one sentence gave no hint of what it assumed.</p>
 
         <H id="words">Fix it with words?</H>
-        <p>It’s a language interface, after all. Bob rewrites his prompt.</p>
+        <p>Bob rewrites his prompt.</p>
         <Demo n="2" title="Two new prompts for the same block." scene={S.words} />
         <p>Neither is a bad prompt; both are guesses. Liu et al. (2023) call this the <em>abstraction gap</em>: users must work out which phrasing the system will turn into the code they mean, and non-experts explore phrasings opportunistically rather than systematically (Zamfirescu-Pereira et al., 2023). With a collaborator the gap doubles: Bob is guessing what the model will do <em>and</em> what Alice’s prompt made it do. The fix isn’t in his prompt at all. It is a dependency nobody wrote down.</p>
 
         <H id="point">Point at the prompt instead</H>
         <p>CoPrompt’s idea is that prompts are things you can point at. Select a phrase in your prompt and it becomes a <em>node</em>, a chip that means “this exact thing”. In the <em>Prompt Wiki</em>, an outline of everyone’s tasks beside the notebook, you then pick a teammate’s prompt and one of four mechanisms: <M t="refer" />, <M t="request" />, <M t="share" /> or <M t="link" />. Scene 3 stops halfway and hands you Bob’s mouse. Pick the one you think gets Age back, then try the others.</p>
         <Demo n="3" title="Your turn: which mechanism fixes Bob’s heatmap?" scene={S.choose} />
-        <p>Only <M t="request" /> does the job. The problem sits in Alice’s step, and request is the one mechanism that asks her to change it; Bob’s block then follows by itself. The other three answer different situations. The next morning brings one: nothing is missing, but the name Bob depends on has moved.</p>
+        <p>Only <M t="request" /> does the whole job. The problem sits in Alice’s step; request asks her to change it, and Bob’s block then follows by itself. (Share gets Age back too, but nothing updates Bob.) The others answer different situations. The next morning brings one: nothing is missing, but the name Bob depends on has moved.</p>
         <Demo n="4" title="Refer: rebuild Bob’s prompt from Alice’s." scene={S.refer} />
         <p><M t="refer" /> rebuilds Bob’s prompt from Alice’s prompt, code and result, as in the paper’s Figure 4. The paper doesn’t say whether it follows later changes; in my rebuild it doesn’t. For a name that keeps moving, Bob needs a connection that stays.</p>
         <Demo n="5" title="Link: connect the two names for good." scene={S.link} />
@@ -98,20 +98,20 @@ export default function App() {
           </tbody>
         </table>
         <p className="note">* My rebuild keeps checking a fulfilled request; the paper leaves this open.</p>
-        <p>Together they move collaboration from “read your teammate’s code and adapt yours” to “declare how my intent depends on yours, and let the system maintain it”. In the paper’s study, pairs finished a data-analysis task faster with CoPrompt than with VS Code Live Share and Copilot (23.2 against 26.8 minutes) and edited code far less (median 45.5 edits against 111.5). That shift raises a question the scenes skipped.</p>
+        <p>Together they move collaboration from “read your teammate’s code and adapt yours” to “declare how my intent depends on yours, and let the system maintain it”. In the paper’s study with 12 participants, pairs finished a data-analysis task faster with CoPrompt than with a shared code editor and an AI assistant (23.2 against 26.8 minutes) and edited code far less (median 45.5 edits against 111.5).</p>
 
         <H id="judge">Who decides “fulfilled”?</H>
-        <p>When Bob chose request in scene 3, something decided that Alice had delivered. In a spreadsheet that would be a formula: deterministic and cheap. In CoPrompt it is another model call: “does this code meet this request?” Here is that judge, asked five times about the same code.</p>
+        <p>When Bob chose request in scene 3, something decided that Alice had delivered. In a spreadsheet that would be a formula: deterministic and cheap. In CoPrompt it is another model call: “does this code meet this request?” Here is that judge in my rebuild, asked five times about the same code.</p>
         <Demo n="7" title="Alice answers the request. Is it fulfilled?" scene={S.judge} />
-        <p>Is dropping 687 passengers “filling instead of dropping”? No column was dropped, which is all the request literally asked. The question is ambiguous, and the model answered it differently on different runs; studies of models as judges report the same inconsistency, plus biases toward position and wording (Zheng et al., 2023). That coin decides whether Bob’s block is rewritten while he isn’t looking. The authors report that the automatic updates made one participant “feel a slight loss of control” (Feng et al., 2024, p. 13). I think this is where it comes from. My rebuild lets you compare: without an API key, this check is a fixed rule that always gives the same answer; with one, the model decides.</p>
+        <p>Is dropping 687 passengers “filling instead of dropping”? No column was dropped, which is all the request literally asked. The question is ambiguous, and the model answered it differently on different runs. Model judges can also be swayed by things that shouldn’t matter, such as the order and length of the answers they compare (Zheng et al., 2023). Here, the verdict decides whether Bob’s block is rewritten while he isn’t looking. The authors report that the automatic updates made one participant “feel a slight loss of control” (Feng et al., 2024, p. 13). I think this is where it comes from. My rebuild lets you compare: without an API key, this check is a fixed rule that always gives the same answer; with one, the model decides.</p>
 
         <H id="edge">The dependency nobody declared</H>
         <Demo n="8" title="A second plot, connected to nothing." scene={S.invisible} />
         <p>Requests and links protect only the dependencies someone declared. This is the end-user software engineering problem again: people who program to get their own task done rarely invest in the testing that would catch a break like this (Ko et al., 2011). CoPrompt asks them to declare each dependency by hand, and whatever they don’t click is unprotected.</p>
 
         <H id="next">Where this could go</H>
-        <p>Rebuilding CoPrompt showed me where the model is asked to do too much. The paper’s link check sees only each side’s current code: when Alice moved her result into a new variable, it answered “no update needed” in three of three runs, and once also shown her previous code, it propagated the change in five of five. A checker has to know what changed. And every check is a model call that one person’s edit triggers and another person’s code absorbs.</p>
-        <p>So I would split the work. Which variables each block reads and writes is deterministic, and a notebook can track it itself, as lineage tools for notebooks already do (Macke et al., 2021). That alone would have caught scene 8 without anyone drawing a link. The model then does what only it can: rewrite a prompt to fit a changed upstream step. Breaking a model’s work into visible, editable steps makes it more controllable (Wu et al., 2022), and checks deserve the same: when a judge decides, its reasoning belongs in front of the person whose code it is about to change, with a one-click undo.</p>
+        <p>Rebuilding CoPrompt showed me where the model is asked to do too much. The paper’s link check sees only each side’s current code: when Alice moved her result into a new variable, it answered “no update needed” in three of three runs with the model I used (DeepSeek). Once also shown her previous code, it propagated the change in five of five. A checker has to know what changed.</p>
+        <p>So I would split the work. Which variables each block reads and writes can be found from the code, without a model; tools that trace this in notebooks already exist (Macke et al., 2021). That alone could have warned Bob in scene 8 without anyone drawing a link. The model then does what only it can: rewrite a prompt to fit a changed upstream step. Breaking a model’s work into visible, editable steps makes it more controllable (Wu et al., 2022), and checks deserve the same: when a judge decides, its reasoning belongs in front of the person whose code it is about to change, with a one-click undo. Bob’s morning would then start with “Alice’s change affects your heatmap; here is why”, not with a silently different heatmap.</p>
         <p>CoPrompt’s lasting contribution is its vocabulary. Refer, request, share and link are things teammates already say to each other. The open question is how much of the follow-through we hand to a model that might answer differently next time.</p>
 
         <aside className="try">
@@ -125,6 +125,10 @@ export default function App() {
           <H id="refs">References</H>
           {REFS.map(([a, it, b, doi]) => <p key={doi}>{a}<i>{it}</i>{b} <a href={doi}>{doi}</a></p>)}
         </section>
+
+        <footer className="bio">
+          <p><b>About the author.</b> I am a Master’s student in the seminar on User-Centered Programming Interfaces at ETH Zurich, and I revibed CoPrompt from its paper for this post.</p>
+        </footer>
       </article>
     </div>
   );
