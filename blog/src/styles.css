@@ -27,14 +27,14 @@ p{text-wrap:pretty}
 .toc{position:sticky;top:0;align-self:start;height:100vh;padding:80px 0 32px;font:14px/1.4 var(--sans);display:flex;flex-direction:column}
 .toc ol{list-style:none;margin:14px 0 0;padding:0;counter-reset:s}
 .toc li{counter-increment:s}
-.toc a{display:flex;gap:10px;padding:6px 0;color:var(--mut);text-decoration:none;transition:color .15s}
-.toc a::before{content:counter(s,decimal-leading-zero);font:500 11px/1.9 var(--mono);color:var(--faint)}
-.toc a:hover{color:var(--ink)}
-.toc a.on{color:var(--ink);font-weight:600}
-.toc a.on::before{color:var(--accent)}
+.toc li a{display:flex;gap:10px;padding:6px 0;color:var(--mut);text-decoration:none;transition:color .15s}
+.toc li a::before{content:counter(s,decimal-leading-zero);font:500 11px/1.9 var(--mono);color:var(--faint)}
+.toc li a:hover{color:var(--ink)}
+.toc li a.on{color:var(--ink);font-weight:600}
+.toc li a.on::before{color:var(--accent)}
 .toc-foot{margin-top:auto;color:var(--mut);font-size:13px;line-height:1.5}
 article{padding:88px 0 160px;min-width:0}
-article>p,article>h2,.hero,.verbs,.refs,.bio,.try{max-width:var(--text)}
+article>p,article>h2,.hero,.verbs,.refs,.try{max-width:var(--text)}
 @media (max-width:1180px){.page{grid-template-columns:minmax(0,1fr);padding:0 22px}.toc{display:none}article{padding-top:56px}}
 
 .kicker{margin:0;font:600 12.5px/1.4 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
@@ -313,12 +313,11 @@ article p code{font:500 .82em var(--mono);padding:1px 5px;border-radius:5px;back
 article p .mtag{font:600 .86em var(--sans);vertical-align:.04em}
 
 .try{display:flex;flex-direction:column;gap:18px;margin:72px 0;padding:28px 30px;border-radius:16px;background:var(--ink);color:#d9dadf;font:15.5px/1.6 var(--sans)}
-.try b{color:#fff}
+.try p{margin:0}.try b{color:#fff}
 .try span{display:flex;flex-wrap:wrap;gap:10px}
 .try a{padding:10px 16px;border-radius:8px;background:#fff;color:var(--ink);font-weight:600;text-decoration:none}
 .try a+a{background:transparent;color:#fff;border:1px solid #4a4c55}
 .try a:hover{filter:brightness(.92)}
 .refs h2{font-size:24px}
 .refs p{font-size:15px;line-height:1.5;padding-left:2em;text-indent:-2em;margin:10px 0;overflow-wrap:anywhere}
-.bio{margin-top:56px;padding-top:18px;border-top:1px solid var(--line);font:15px/1.5 var(--sans);color:var(--mut)}
 @media (max-width:700px){body{font-size:18.5px}.dek{font-size:20px}h2{font-size:27px}.cap{font-size:15px}}

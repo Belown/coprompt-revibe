@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "blog/src/styles.css"
+        ],
+        "createdAt": "2026-12-24T23:25:27.799Z",
+        "reason": "Claude: .why is a plain text note with no card; its 2px line shows whose block the note belongs to"
+      }
+    ]
+  }
+}

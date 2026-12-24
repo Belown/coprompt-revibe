@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import { Demo, MechTag as M } from './stage.jsx';
 import * as S from './scenes.jsx';
 
-// GitHub Pages has no backend: there, the app is the offline demo next to the blog
-const APP = location.hostname.endsWith('.github.io') ? 'demo/' : 'https://coprompt-revibe.wangleishen.com/app/';
+// The two versions of the reimplementation. Absolute URLs: the post may be hosted elsewhere (the course site), and the
+// mock on GitHub Pages keeps working without our server.
+const MOCK = 'https://belown.github.io/coprompt-revibe/demo/'; // no API key: scripted answers (frontend/src/lib/demo.js)
+const APP = 'https://coprompt-revibe.wangleishen.com/app/';    // a live model: needs an API key
 const REPO = 'https://github.com/Belown/coprompt-revibe';
 
 const TOC = [
@@ -51,18 +53,18 @@ export default function App() {
       <nav className="toc" aria-label="Contents">
         <p className="kicker">Contents</p>
         <ol>{TOC.map(([id, t]) => <li key={id}><a href={`#${id}`} className={active === id ? 'on' : ''}>{t}</a></li>)}</ol>
-        <p className="toc-foot">Every scene is a scripted replay that runs in your browser. <a href={APP}>Open the real app</a></p>
+        <p className="toc-foot">Every scene is a scripted replay. Use the notebook yourself: <a href={MOCK}>without an API key</a> or <a href={APP}>with one</a>.</p>
       </nav>
 
       <article>
         <header className="hero">
           <p className="kicker">Collaborative natural-language programming</p>
           <h1>Whose <span className="hsel">prompt<HPtr who="a" name="Alice" /></span> is it anyway?<HPtr who="b" name="Bob" /></h1>
-          <p className="dek">Two people build one program out of each other’s prompts. What breaks, what CoPrompt (CHI ’24) does about it, and what I learned rebuilding it from the paper. Told through replays of a shared notebook, one of which you play yourself.</p>
+          <p className="dek">Two people build one program out of each other’s prompts. What breaks, what CoPrompt (CHI ’24) does about it, and what I learned rebuilding it from the paper.</p>
           <p className="byline"><b>Wanglei Shen</b><span>8 scenes</span><span>about 10 minutes</span></p>
         </header>
 
-        <p>Language models let people program in sentences: describe a step, a model writes the code, run it. That works well alone. But programs are usually built by teams, and data analysis often happens in shared <em>notebooks</em>, documents where several people’s code, results and notes sit side by side (Wang et al., 2019). What happens when one program is assembled from several people’s prompts? My answer is that it turns into an old problem: <em>end-user software engineering</em>, keeping programs correct when their authors are not trying to be software engineers (Ko et al., 2011). I make the case with CoPrompt (Feng et al., 2024), a research system for collaborative prompting, which I rebuilt from its paper.</p>
+        <p>Language models let people program in sentences: describe a step, a model writes the code, run it. That works well alone. But teams build programs together, often in shared <em>notebooks</em>, documents where several people’s code, results and notes sit side by side (Wang et al., 2019). What happens when one program is assembled from several people’s prompts? My answer is that it turns into an old problem: <em>end-user software engineering</em>, keeping programs correct when their authors are not trying to be software engineers (Ko et al., 2011). I make the case with CoPrompt (Feng et al., 2024), a research system for collaborative prompting, which I rebuilt from its paper. You can use my version <a href={MOCK}>without an API key</a>, where scripted answers replace the model, or <a href={APP}>with one</a>, where a real model answers.</p>
         <p>Meet Alice and Bob. They share a notebook on the Titanic passenger list, one row per passenger. Alice cleans the data; Bob plots it. In the code, <code>df</code> is the table every step reads. Press play on a scene to watch it; click to pause, or drag its timeline.</p>
 
         <H id="break">A heatmap breaks overnight</H>
@@ -80,9 +82,9 @@ export default function App() {
         <Demo n="3" title="Your turn: which mechanism fixes Bob’s heatmap?" scene={S.choose} />
         <p>Only <M t="request" /> does the job. The problem sits in Alice’s step, and request is the one mechanism that asks her to change it; Bob’s block then follows by itself. The other three answer different situations. The next morning brings one: nothing is missing, but the name Bob depends on has moved.</p>
         <Demo n="4" title="Refer: rebuild Bob’s prompt from Alice’s." scene={S.refer} />
-        <p><M t="refer" /> rebuilds Bob’s prompt from Alice’s prompt, code and result, as in the paper’s Figure 4. The paper calls it an instant rebuild and says nothing about following later changes; in my rebuild it doesn’t. For a name that keeps moving, Bob needs a connection that stays.</p>
+        <p><M t="refer" /> rebuilds Bob’s prompt from Alice’s prompt, code and result, as in the paper’s Figure 4. The paper doesn’t say whether it follows later changes; in my rebuild it doesn’t. For a name that keeps moving, Bob needs a connection that stays.</p>
         <Demo n="5" title="Link: connect the two names for good." scene={S.link} />
-        <p><M t="share" /> runs the other way, from Bob to Alice. A separate example, later that day: Bob knows something Alice should use.</p>
+        <p><M t="share" /> runs the other way, from Bob to Alice.</p>
         <Demo n="6" title="Share: Bob knows something Alice should use." scene={S.share} />
 
         <H id="verbs">Four mechanisms, one idea</H>
@@ -99,32 +101,30 @@ export default function App() {
         <p>Together they move collaboration from “read your teammate’s code and adapt yours” to “declare how my intent depends on yours, and let the system maintain it”. In the paper’s study, pairs finished a data-analysis task faster with CoPrompt than with VS Code Live Share and Copilot (23.2 against 26.8 minutes) and edited code far less (median 45.5 edits against 111.5). That shift raises a question the scenes skipped.</p>
 
         <H id="judge">Who decides “fulfilled”?</H>
-        <p>When Bob chose request in scene 3, something decided that Alice had delivered. In a spreadsheet that would be a formula: deterministic and cheap. In CoPrompt it is another model call, with a template from the paper that asks, in effect, “does this code meet this request?” Here is that judge, asked five times about the same code.</p>
+        <p>When Bob chose request in scene 3, something decided that Alice had delivered. In a spreadsheet that would be a formula: deterministic and cheap. In CoPrompt it is another model call: “does this code meet this request?” Here is that judge, asked five times about the same code.</p>
         <Demo n="7" title="Alice answers the request. Is it fulfilled?" scene={S.judge} />
-        <p>Is dropping 687 passengers “filling instead of dropping”? No column was dropped, which is all the request literally asked. The question is ambiguous, and the model answered it differently on different runs; studies of models as judges report the same inconsistency, plus biases toward position and wording (Zheng et al., 2023). In the tool, that coin decides whether Bob’s block is rewritten while he isn’t looking. The authors report that the automatic updates made one participant “feel a slight loss of control” (Feng et al., 2024, p. 13). I think this is where it comes from.</p>
+        <p>Is dropping 687 passengers “filling instead of dropping”? No column was dropped, which is all the request literally asked. The question is ambiguous, and the model answered it differently on different runs; studies of models as judges report the same inconsistency, plus biases toward position and wording (Zheng et al., 2023). That coin decides whether Bob’s block is rewritten while he isn’t looking. The authors report that the automatic updates made one participant “feel a slight loss of control” (Feng et al., 2024, p. 13). I think this is where it comes from. My rebuild lets you compare: without an API key, this check is a fixed rule that always gives the same answer; with one, the model decides.</p>
 
         <H id="edge">The dependency nobody declared</H>
         <Demo n="8" title="A second plot, connected to nothing." scene={S.invisible} />
         <p>Requests and links protect only the dependencies someone declared. This is the end-user software engineering problem again: people who program to get their own task done rarely invest in the testing that would catch a break like this (Ko et al., 2011). CoPrompt asks them to declare each dependency by hand, and whatever they don’t click is unprotected.</p>
 
         <H id="next">Where this could go</H>
-        <p>Rebuilding CoPrompt showed me where the model is asked to do too much. The paper’s link check sees only each side’s current code: when Alice moved her result into a new variable, it answered “no update needed” in three of three runs, and once also shown her previous code, it propagated the change in five of five. A checker has to know what changed. And every check is a model call that one person’s edit triggers and another person’s code absorbs. The paper leaves fourteen such choices open by my count, from whether refer stays live to when a request ends.</p>
+        <p>Rebuilding CoPrompt showed me where the model is asked to do too much. The paper’s link check sees only each side’s current code: when Alice moved her result into a new variable, it answered “no update needed” in three of three runs, and once also shown her previous code, it propagated the change in five of five. A checker has to know what changed. And every check is a model call that one person’s edit triggers and another person’s code absorbs.</p>
         <p>So I would split the work. Which variables each block reads and writes is deterministic, and a notebook can track it itself, as lineage tools for notebooks already do (Macke et al., 2021). That alone would have caught scene 8 without anyone drawing a link. The model then does what only it can: rewrite a prompt to fit a changed upstream step. Breaking a model’s work into visible, editable steps makes it more controllable (Wu et al., 2022), and checks deserve the same: when a judge decides, its reasoning belongs in front of the person whose code it is about to change, with a one-click undo.</p>
         <p>CoPrompt’s lasting contribution is its vocabulary. Refer, request, share and link are things teammates already say to each other. The open question is how much of the follow-through we hand to a model that might answer differently next time.</p>
 
         <aside className="try">
-          <div><b>Try the real thing.</b> The scenes above are scripted. The reimplementation is a working notebook: open it in two windows, one as Alice and one as Bob, and try each mechanism with a live model. Python loads in the browser, which takes 20–40 s the first time.</div>
-          <span><a href={APP}>Open the app</a><a href={REPO}>Source and notes</a></span>
+          <p><b>Try it yourself.</b> The reimplementation is a working notebook, in two versions. Both load Python in the browser, which can take 40 s the first time.</p>
+          <p><b>Without an API key:</b> Alice and Bob on one page, with scripted answers instead of a model, so every reader gets the same results. It covers the Titanic exercise only; <i>Guide</i> lists the steps.</p>
+          <p><b>With an API key:</b> a live model, your own prompts and real teammates. Paste a DeepSeek key under <i>API key</i>, then open the session in two windows, one as Alice and one as Bob.</p>
+          <span><a href={MOCK}>Open without a key</a><a href={APP}>Open with a key</a><a href={REPO}>Source and notes</a></span>
         </aside>
 
         <section className="refs">
           <H id="refs">References</H>
           {REFS.map(([a, it, b, doi]) => <p key={doi}>{a}<i>{it}</i>{b} <a href={doi}>{doi}</a></p>)}
         </section>
-
-        <footer className="bio">
-          <p><b>About the author.</b> Wanglei Shen — TODO: one or two sentences, as on last year’s posts.</p>
-        </footer>
       </article>
     </div>
   );
